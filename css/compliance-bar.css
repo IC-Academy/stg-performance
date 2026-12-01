@@ -39,11 +39,11 @@
 .ccb-compact .ccb-pct{font-size:24px}.ccb-compact .ccb-pct small{font-size:14px}
 .ccb-compact .ccb-level{font-size:12px;padding:3px 10px}
 .ccb-compact .ccb-scale{margin:26px 4px 8px}.ccb-compact .ccb-track{height:10px}.ccb-compact .ccb-pointer{width:16px;height:16px;margin-left:-8px;top:-3px;border-width:3px}
-.ccb-compact .ccb-marker{height:22px;top:-6px}.ccb-compact .ccb-marker-label{font-size:10px;top:-24px}
+.ccb-compact .ccb-marker-label{left:auto;right:0;transform:none}.ccb-compact .ccb-marker{height:22px;top:-6px}.ccb-compact .ccb-marker-label{font-size:10px;top:-24px}
 .ccb-compact .ccb-foot{border:0;padding-top:4px}.ccb-compact .ccb-stars{font-size:12px}.ccb-compact .ccb-stars b{font-size:13px}
 .ccb-compact .ccb-star,.ccb-compact .ccb-star svg{width:14px;height:14px}
 /* Comparativo: dos barras con la misma escala */
 .ccb-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;margin:12px 0}
 .ccb-wrap{margin:12px 0}
-@media (max-width:480px){.ccb{padding:16px}.ccb-pct{font-size:36px}.ccb-marker-label{font-size:11px}.ccb-scale{margin-left:2px;margin-right:2px}.ccb-compact{min-width:0}}
+@media (max-width:480px){.ccb-marker-label{left:auto;right:0;transform:none}.ccb{padding:16px}.ccb-pct{font-size:36px}.ccb-marker-label{font-size:11px}.ccb-scale{margin-left:2px;margin-right:2px}.ccb-compact{min-width:0}}
 @media (prefers-reduced-motion:reduce){.ccb-fill,.ccb-pointer{animation:none}}

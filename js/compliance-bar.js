@@ -6,11 +6,11 @@
   'use strict';
   var MAX = 120, EXPECTED = 100, uid = 0;
   var TXT = {
-    es: { expected: 'Expected Performance', stars: 'Calificación original', of: 'de 5', prov: 'Provisional: pendiente de confirmación de RH',
+    es: { expShort: 'Esperado', expected: 'Expected Performance', stars: 'Calificación original', of: 'de 5', prov: 'Provisional: pendiente de confirmación de RH',
           formula: 'Cumplimiento = 100 + ((calificación − 3) × 10)', below: 'Por debajo del desempeño esperado', meets: 'Cumple lo esperado', above: 'Supera lo esperado',
           high: 'Supera ampliamente lo esperado', max: 'Máximo de la escala', pending: 'Pendiente de conciliación',
           pendingNote: 'Autoevaluación histórica guardada con un cálculo anterior; no se muestra como resultado definitivo.', none: 'Sin resultado' },
-    en: { expected: 'Expected Performance', stars: 'Original rating', of: 'of 5', prov: 'Provisional: pending HR confirmation',
+    en: { expShort: 'Expected', expected: 'Expected Performance', stars: 'Original rating', of: 'of 5', prov: 'Provisional: pending HR confirmation',
           formula: 'Compliance = 100 + ((rating − 3) × 10)', below: 'Below expected performance', meets: 'Meets expectations', above: 'Above expectations',
           high: 'Well above expectations', max: 'Top of the scale', pending: 'Pending reconciliation',
           pendingNote: 'Historical self-assessment stored with a previous calculation; not shown as a final result.', none: 'No result' }
@@ -43,7 +43,7 @@
     var label = opts.label ? '<div class="ccb-label">' + esc(opts.label) + '</div>' : '';
     var ticks = '';
     if (!compact) { ticks = '<div class="ccb-ticks">' + [0, 20, 40, 60, 80, 100, 120].map(function (v) { return '<span style="left:' + (v / MAX * 100) + '%">' + v + (v === 120 ? ' %' : '') + '</span>'; }).join('') + '</div>'; }
-    var marker = '<div class="ccb-marker-label">' + tx.expected + ' · 100 %</div><div class="ccb-marker"></div>';
+    var marker = '<div class="ccb-marker-label">' + (compact ? tx.expShort : tx.expected) + ' · 100 %</div><div class="ccb-marker"></div>';
     if (opts.pending || r === null) {
       return '<div class="ccb ccb-pending' + (compact ? ' ccb-compact' : '') + '"' + th + '>' + label +
         '<div class="ccb-head"><span class="ccb-level ccb-level-pending">' + (r === null && !opts.pending ? tx.none : tx.pending) + '</span></div>' +
