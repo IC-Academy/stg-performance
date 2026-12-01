@@ -63,7 +63,7 @@ function render(){
 }
 function selfOk(o){ // autoevaluación verificable: total = 40% actitud + 60% desempeño (escala 1-5); si no hay desglose, queda pendiente de conciliación
  if(!o||o.globalResult5==null)return false;
- const a=Number(o.attitudeResult5??o.attitude5),p=Number(o.performanceResult5??o.performance5),g=Number(o.globalResult5);
+ const a=Number(o.attitude5),p=Number(o.performance5),g=Number(o.globalResult5);
  return Number.isFinite(a)&&Number.isFinite(p)&&Number.isFinite(g)&&Math.abs(g-(0.4*a+0.6*p))<0.025;
 }
 function bars(d){
