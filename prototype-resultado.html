@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>Prototipo — Resultado global (IC Admin)</title>
+<link rel="stylesheet" href="css/compliance-bar.css?v=20261201-ccb-v1" />
+<style>
+  :root{--bg:#f6f8fb;--text:#0b2545;--muted:#4a5568;--line:#e2e8f0;--card:#fff}
+  :root[data-theme="dark"]{--bg:#0d1830;--text:#eaf1fb;--muted:#b3c2d8;--line:#2c4064;--card:#14213a}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1830;--text:#eaf1fb;--muted:#b3c2d8;--line:#2c4064;--card:#14213a}}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+  header{background:#0b2545;color:#fff;padding:18px 16px}
+  header div{max-width:960px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  header h1{margin:0;font-size:18px}
+  .tools{display:flex;gap:8px;flex-wrap:wrap}
+  .tools button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #7db4f2;background:transparent;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+  main{max-width:960px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
+  .notice{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.5;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+  .case h2{margin:0 0 8px;font-size:14px;color:var(--muted);font-weight:600}
+  .tester{display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .tester input{width:100%;min-height:44px}
+  label{font-size:14px;font-weight:600}
+</style>
+</head>
+<body>
+<header><div>
+  <h1 id="title">Prototipo · Resultado global</h1>
+  <div class="tools">
+    <button id="btnLang" type="button">EN</button>
+    <button id="btnTheme" type="button">Dark</button>
+    <button id="btnReplay" type="button">Replay</button>
+  </div>
+</div></header>
+<main>
+  <p class="notice" id="notice"></p>
+  <div class="tester"><label for="rng" id="lblRng"></label><input id="rng" type="range" min="1" max="5" step="0.01" value="4.18" /><div id="testerOut"></div></div>
+  <div class="grid" id="grid"></div>
+</main>
+<script src="js/compliance-bar.js?v=20261201-ccb-v1"></script>
+<script>
+(function(){
+  var DEMO=[1,2,3,3.44,3.6,4.18,5], state={lang:'es',theme:null};
+  var T={es:{title:'Prototipo · Resultado global',notice:'Prototipo de revisión en staging. Datos de demostración ficticios; no lee ni modifica evaluaciones reales, calificaciones, ponderaciones, Nine Box ni firmas. Los valores inferiores a 3 estrellas son provisionales hasta la confirmación de RH.',demo:'Demostración',tester:'Probar otra calificación (1–5)'},
+         en:{title:'Prototype · Overall result',notice:'Review prototype on staging. Fictional demo data; it does not read or change real evaluations, ratings, weights, Nine Box or signatures. Values below 3 stars are provisional until HR confirms.',demo:'Demo',tester:'Try another rating (1–5)'}};
+  function dark(){return state.theme?state.theme==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches}
+  function draw(){
+    var t=T[state.lang];document.documentElement.lang=state.lang;
+    if(state.theme)document.documentElement.setAttribute('data-theme',state.theme);else document.documentElement.removeAttribute('data-theme');
+    document.getElementById('title').textContent=t.title;document.getElementById('notice').textContent=t.notice;document.getElementById('lblRng').textContent=t.tester;
+    document.getElementById('btnLang').textContent=state.lang==='es'?'EN':'ES';document.getElementById('btnTheme').textContent=dark()?'Light':'Dark';
+    var g=document.getElementById('grid');g.innerHTML='';
+    DEMO.forEach(function(r){var w=document.createElement('div');w.className='case';w.innerHTML='<h2>'+t.demo+' · '+r.toFixed(2)+' ★</h2><div class="slot"></div>';g.appendChild(w);
+      EDDComplianceBar.render(w.querySelector('.slot'),{rating:r,lang:state.lang,theme:dark()?'dark':'light'});});
+    var o=document.getElementById('testerOut');EDDComplianceBar.render(o,{rating:parseFloat(document.getElementById('rng').value),lang:state.lang,theme:dark()?'dark':'light'});
+  }
+  document.getElementById('btnLang').onclick=function(){state.lang=state.lang==='es'?'en':'es';draw()};
+  document.getElementById('btnTheme').onclick=function(){state.theme=dark()?'light':'dark';draw()};
+  document.getElementById('btnReplay').onclick=draw;
+  document.getElementById('rng').oninput=function(){EDDComplianceBar.render(document.getElementById('testerOut'),{rating:parseFloat(this.value),lang:state.lang,theme:dark()?'dark':'light'})};
+  draw();
+})();
+</script>
+</body>
+</html>
