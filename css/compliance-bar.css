@@ -6,9 +6,8 @@
   background:var(--ccb-bg);border:1px solid var(--ccb-line);border-radius:14px;padding:20px;box-sizing:border-box;
   box-shadow:0 1px 3px rgba(11,37,69,.08);text-align:left;
 }
-@media (prefers-color-scheme:dark){.ccb:not([data-theme="light"]){
-  --ccb-bg:#14213a;--ccb-soft:#1b2b48;--ccb-line:#2c4064;--ccb-text:#eaf1fb;--ccb-muted:#b3c2d8;--ccb-track:#263a5c;--ccb-brand:#7db4f2;--ccb-marker:#eaf1fb;--ccb-prov:#f3d27a;--ccb-provbg:#3d3213;--ccb-fill:var(--ccb-fill-d,#9aa)}}
-.ccb[data-theme="dark"]{--ccb-bg:#14213a;--ccb-soft:#1b2b48;--ccb-line:#2c4064;--ccb-text:#eaf1fb;--ccb-muted:#b3c2d8;--ccb-track:#263a5c;--ccb-brand:#7db4f2;--ccb-marker:#eaf1fb;--ccb-prov:#f3d27a;--ccb-provbg:#3d3213;--ccb-fill:var(--ccb-fill-d,#9aa)}
+/* La app es clara por defecto: el modo oscuro se activa solo con data-theme="dark" (en el componente o en un ancestro). */
+[data-theme="dark"] .ccb:not([data-theme="light"]),.ccb[data-theme="dark"]{--ccb-bg:#14213a;--ccb-soft:#1b2b48;--ccb-line:#2c4064;--ccb-text:#eaf1fb;--ccb-muted:#b3c2d8;--ccb-track:#263a5c;--ccb-brand:#7db4f2;--ccb-marker:#eaf1fb;--ccb-prov:#f3d27a;--ccb-provbg:#3d3213;--ccb-fill:var(--ccb-fill-d,#9aa)}
 .ccb-label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ccb-muted);margin-bottom:8px}
 .ccb-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px}
 .ccb-pct{font-size:44px;line-height:1;font-weight:700;letter-spacing:-.02em}
