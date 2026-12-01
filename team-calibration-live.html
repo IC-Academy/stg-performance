@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IC ADMIN | My Team — Live Read-only</title>
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/compliance-bar.css?v=20261201-ccb-v1">
 <style>
 body{background:#f4f7fa;color:#152b44;font-family:Arial,sans-serif}.shell{max-width:1150px;margin:auto;padding:25px}
 .hero{background:#102d53;color:white;padding:26px;border-radius:12px}.hero h1{color:white;margin:0 0 9px}
@@ -23,7 +24,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}@media(max-width:750px){.layout{
 <section class="panel"><h3>Employee evaluation</h3><div id="team" class="small">Select a team member from the left to review their evaluation and 9-Box result.</div><div id="detail" aria-live="polite"></div></section></div></section>
 <div class="small">Manager identity and employee access are validated by n8n from the authenticated session. No records are written. Missing scores are displayed as “—”, never zero. The system excludes continuity-risk data.</div>
 <p><a href="index.html#/lider/dashboard">Return to the signed-in dashboard</a></p></main>
-<script src="js/config.js"></script><script src="js/api.js"></script>
+<script src="js/config.js"></script><script src="js/api.js"></script><script src="js/compliance-bar.js?v=20261201-ccb-v1"></script>
 <script>
 (function(){
 'use strict';
@@ -60,6 +61,17 @@ function render(){
  document.querySelectorAll('#hierarchy [data-id]').forEach(b=>b.addEventListener('click',()=>detail(b.dataset.id)));
 
 }
+function selfOk(o){ // autoevaluación verificable: total = 40% actitud + 60% desempeño (escala 1-5); si no hay desglose, queda pendiente de conciliación
+ if(!o||o.globalResult5==null)return false;
+ const a=Number(o.attitudeResult5??o.attitude5),p=Number(o.performanceResult5??o.performance5),g=Number(o.globalResult5);
+ return Number.isFinite(a)&&Number.isFinite(p)&&Number.isFinite(g)&&Math.abs(g-(0.4*a+0.6*p))<0.025;
+}
+function bars(d){
+ const B=window.EDDComplianceBar;if(!B)return '';
+ const self=d.self&&d.self.globalResult5!=null?(selfOk(d.self)?B.html({rating:d.self.globalResult5,label:'Self-assessment'}):B.html({pending:true,label:'Self-assessment'})):B.html({rating:null,label:'Self-assessment'});
+ const lead=B.html({rating:d.leader&&d.leader.globalResult5,label:'Manager evaluation (official)'});
+ return '<div class="ccb-pair">'+self+lead+'</div>'+(selfOk(d.self)?'<div class="grid"><div class="stat">Difference (manager − self)<strong>'+fmt(d.gap?.global?.difference5)+'</strong></div></div>':'<p class="small">Self-assessment is a historical record pending reconciliation; the difference is not shown as a final result.</p>');
+}
 let detailRequestId=0;
 async function detail(id){
  if(!/^[A-Za-z0-9_-]{1,64}$/.test(id))return status('Invalid employee ID',true);
@@ -79,7 +91,7 @@ async function detail(id){
   const d=await request('managerTeamEvaluation','?employeeId='+encodeURIComponent(id));
   if(myRequest!==detailRequestId)return; // Ignore responses from an earlier selection.
   $('detail').innerHTML='<div class="detail-header"><h3>'+htmlEscape(d.employee?.name||member?.name||id)+'</h3><p class="small">'+htmlEscape(d.employee?.position||'')+' · Evaluated by '+htmlEscape(d.evaluator?.name||'—')+'</p></div>'+
-  '<div class="grid"><div class="stat">Self-assessment<strong>'+score(d.self)+'</strong></div><div class="stat">Manager evaluation<strong>'+score(d.leader)+'</strong></div><div class="stat">Difference (manager − self)<strong>'+fmt(d.gap?.global?.difference5)+'</strong></div></div>'+
+  bars(d)+
   '<h4>Self-assessment 9-Box</h4>'+boxes(d.self)+'<h4>Manager 9-Box</h4>'+boxes(d.leader)+
   '<h4>Competencies</h4>'+(d.competencies||[]).map(x=>'<div class="row"><b>'+htmlEscape(x.name)+'</b><div class="small">Self: '+fmt(x.selfValue)+' · Manager: '+fmt(x.leaderValue)+'</div></div>').join('')+
   '<h4>Objectives</h4>'+(d.objectives||[]).map(x=>'<div class="row"><b>'+htmlEscape(x.description)+'</b><div class="small">Self compliance: '+fmt(x.self?.compliancePercent)+' · Manager validated: '+fmt(x.leader?.leaderValidatedPercent)+'</div></div>').join('')+

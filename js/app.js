@@ -516,6 +516,26 @@
     return n <= 5 ? n * 20 : n;
   }
 
+  /* ---- Barra de cumplimiento (SOLO PRESENTACIÓN; nunca se persiste) ---- */
+  function cbar(score, opts) {
+    const B = global.EDDComplianceBar;
+    if (!B) return '';
+    return B.html(Object.assign({ score: score, lang: 'en' }, opts || {}));
+  }
+  // Autoevaluación histórica consistente: el total guardado debe coincidir con 40% actitud + 60% desempeño (escala 0-100).
+  function selfConsistent(res) {
+    if (!res || !res.puntajes) return false;
+    const t = Number(res.puntajes.total);
+    const a = Number(res.promedios && res.promedios.actitud), d = Number(res.promedios && res.promedios.desempeno);
+    if (!Number.isFinite(t) || t <= 5 || !Number.isFinite(a) || !Number.isFinite(d)) return false;
+    return Math.abs(t - (0.4 * a * 20 + 0.6 * d * 20)) < 0.5;
+  }
+  function cbarSelf(res) {
+    if (res && res.puntajes && res.puntajes.total != null && !selfConsistent(res)) return cbar(null, { pending: true, label: 'Self-assessment' });
+    return cbar(res && res.puntajes && res.puntajes.total, { label: 'Self-assessment' });
+  }
+  function cbarPair(selfHtml, leaderHtml) { return `<div class="ccb-pair">${selfHtml}${leaderHtml}</div>`; }
+
   function averageScore(rows) {
     const values = (rows || []).map((row) => scoreOn100(row)).filter((value) => value !== null);
     return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
@@ -2426,7 +2446,7 @@
         <div class="resultado-num" style="color:${nivel.color}">${f1(totalFinal)}</div>
         <div>${badge(nivel.nivel, null)}<div class="muted">Final score out of 100</div></div>
       </div>
-      ${progressBar(totalFinal, nivel.color)}
+      <div class="ccb-wrap">${cbar(totalFinal, { label: 'Overall result' })}</div>
 
       <h3>Results by section</h3>
       <div class="seccion-cards">${seccionesCards}</div>
@@ -2823,12 +2843,9 @@
     return `
     <div class="card">
       <h2>Comparison — ${esc(col.nombre)}</h2>
-      <div class="kpi-grid kpi-grid-3">
-        ${kpi('Self-assessment score', f1(resAuto?.puntajes?.total))}
-        ${kpi('Manager evaluation score', f1(resLider?.puntajes?.total))}
-        ${kpi('Overall difference', (resAuto?.puntajes?.total - resLider?.puntajes?.total > 0 ? '+' : '') + f1(resAuto?.puntajes?.total - resLider?.puntajes?.total))}
-      </div>
-      <p>Overall gap: ${badge(brechaGeneral.etiqueta, brechaGeneral.etiqueta === 'Aligned' ? 'green' : (brechaGeneral.etiqueta === 'Review' ? 'yellow' : 'red'))}</p>
+      ${cbarPair(cbarSelf(resAuto), cbar(resLider?.puntajes?.total, { label: 'Manager evaluation (official)' }))}
+      ${selfConsistent(resAuto) ? '' : '<p class="muted">The self-assessment is a historical record pending reconciliation; the gap is not shown as a final result.</p>'}
+      ${selfConsistent(resAuto) ? `<p>Overall gap: ${badge(brechaGeneral.etiqueta, brechaGeneral.etiqueta === 'Aligned' ? 'green' : (brechaGeneral.etiqueta === 'Review' ? 'yellow' : 'red'))}</p>` : ''}
       <section class="performance-profile-section leader-performance-profile">
         <div class="performance-profile-head"><div><span class="admin-section-kicker">MULTIDIMENSIONAL VIEW</span><h3>Performance profile vs. ideal</h3><p>The wheel shows where employee and manager are aligned, and in which dimensions both remain far from the expected standard.</p></div></div>
         ${renderSectionGapSummary(resAuto,resLider)}
@@ -2942,7 +2959,7 @@
         calRows.forEach(x=>peopleMap.set(String(x.employeeId||x.id||x.name),Object.assign({attention:x.status==='pending_calibration'?'Pending calibration':x.status==='closed'?'Closed':'Calibration'},x)));
         const people=[...peopleMap.values()];
         const areaHtml=areaData.length?areaData.map(a=>{const name=a.area||a.name||'Area';const done=Number(a.completed??a.closed??a.evaluated??0);const at=Number(a.total??a.employees??0);const per=a.percentage??a.progressPercent??(at?done/at*100:0);return `<div class="admin-area-progress-row"><div><strong>${esc(name)}</strong><small>${done}/${at} completed</small></div>${progressBar(per)}<b>${Math.round(Number(per)||0)}%</b></div>`}).join(''):`<div class="backend-data-gap compact"><strong>Breakdown by area not available</strong><span>Area details will be available once there is enough data for the period.</span></div>`;
-        const peopleHtml=people.length?`<div class="admin-table-wrap"><table class="table admin-table"><thead><tr><th>Employee</th><th>Area</th><th>Stage / attention</th><th>Result</th><th></th></tr></thead><tbody>${people.slice(0,30).map(x=>`<tr><td><strong>${esc(x.name||x.employeeName||x.employeeId||'—')}</strong><small>${esc(x.position||'')}</small></td><td>${esc(x.area||'—')}</td><td>${badge(x.attention||x.status||'Follow-up')}</td><td>${x.leaderResult!=null?f1(x.leaderResult):'—'}</td><td>${x.evaluationId?`<a class="btn btn-outline btn-sm" href="#/admin/calibracion/${encodeURIComponent(String(x.employeeId||''))}">Review</a>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="admin-empty-state">No people with alerts or pending activity at this time.</div>';
+        const peopleHtml=people.length?`<div class="admin-table-wrap"><table class="table admin-table"><thead><tr><th>Employee</th><th>Area</th><th>Stage / attention</th><th>Result</th><th></th></tr></thead><tbody>${people.slice(0,30).map(x=>`<tr><td><strong>${esc(x.name||x.employeeName||x.employeeId||'—')}</strong><small>${esc(x.position||'')}</small></td><td>${esc(x.area||'—')}</td><td>${badge(x.attention||x.status||'Follow-up')}</td><td>${x.leaderResult!=null?cbar(x.leaderResult,{variant:'compact'}):'—'}</td><td>${x.evaluationId?`<a class="btn btn-outline btn-sm" href="#/admin/calibracion/${encodeURIComponent(String(x.employeeId||''))}">Review</a>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="admin-empty-state">No people with alerts or pending activity at this time.</div>';
         return `<div class="admin-dashboard-grid do-restored-grid"><article class="admin-panel"><div class="admin-panel-head"><div><span class="admin-section-kicker">COVERAGE BY AREA</span><h2>Evaluation progress</h2><p>Consolidated progress by area for the current period.</p></div></div><div class="admin-area-progress-list">${areaHtml}</div></article><article class="admin-panel"><div class="admin-panel-head"><div><span class="admin-section-kicker">TALENT</span><h2>9-Box summary</h2></div><a class="btn btn-outline btn-sm" href="#/admin/9box">Open matrix</a></div><div class="backend-ninebox-grid compact">${nine.length?nine.map(x=>`<article><span>${esc(x.quadrant??'—')}</span><strong>${esc(x.count??0)}</strong><small>${esc(x.name||'')}</small></article>`).join(''):'<div class="backend-empty-wide">No distribution available yet.</div>'}</div></article></div><article class="admin-panel admin-people-summary-restored"><div class="admin-panel-head"><div><span class="admin-section-kicker">DO OPERATIONS</span><h2>Employee summary and tracking</h2><p>People currently visible due to alerts, calibration, or closure.</p></div><span class="admin-panel-note">${people.length} visible</span></div>${peopleHtml}</article><div class="admin-dashboard-grid do-alerts-restored"><article class="admin-panel"><span class="admin-section-kicker">DEADLINES</span><h2>Overdue evaluations</h2><div class="backend-objective-summary"><div><span>Self-assessment</span><strong>${overdueSelf}</strong></div><div><span>Manager evaluation</span><strong>${overdueLeader}</strong></div><div><span>Feedback</span><strong>${overdueFeedback}</strong></div></div></article><article class="admin-panel"><span class="admin-section-kicker">CLOSURE</span><h2>Signatures and feedback</h2><div class="backend-objective-summary"><div><span>Released</span><strong>${f.released??0}</strong></div><div><span>Manager signature</span><strong>${f.pendingLeaderSignature??0}</strong></div><div><span>Employee signature</span><strong>${f.pendingEmployeeSignature??0}</strong></div></div></article></div>`;
       })()}
       <article class="admin-panel demo-readiness-panel"><div class="admin-panel-head"><div><span class="admin-section-kicker">PROCESS FLOW</span><h2>End-to-end progress</h2><p>Executive view of the status of each stage of the cycle.</p></div></div><div class="demo-flow-strip"><span class="done">1 · Self-assessment</span><span class="done">2 · Manager evaluation</span><span class="${calPending||calDone?'done':''}">3 · DO calibration</span><span class="${Number(f.released||0)>0?'done':''}">4 · Feedback</span><span class="${Number(f.closed||0)>0?'done':''}">5 · Closure</span></div></article>
@@ -3241,7 +3258,7 @@
       return `<section class="calibration-shell">
         <div class="calibration-list-hero"><div><span class="admin-kicker">DO CALIBRATION</span><h1>Review and calibration</h1><p>Employees whose manager evaluation is ready for review and calibration appear here.</p></div><div class="calibration-list-stats"><div><strong>${pending.length}</strong><span>To review</span></div><div><strong>${calibrated.length}</strong><span>Calibrated</span></div></div></div>
         <div class="calibration-card-list">
-        ${rows.map((x) => `<article class="calibration-person-card"><div class="calibration-avatar">${esc(x.name||'').split(' ').slice(0,2).map(v=>v[0]).join('')}</div><div class="calibration-person-main"><div class="calibration-person-title"><strong>${esc(x.name||x.employeeId)}</strong>${badge(statusLabel(x))}</div><span>${esc(x.position||'')} · ${esc(x.area||'')}</span><small>Manager: ${esc(x.leaderName||'—')}</small></div><div class="calibration-score"><span>Result</span><strong>${f1(x.calibratedResult ?? x.leaderResult)}</strong><small>${x.calibratedResult!=null?'Calibrated':'Manager'}</small></div><a class="btn btn-primary btn-sm" href="#/admin/calibracion/${encodeURIComponent(String(x.employeeId||''))}">${x.status==='pending_calibration'?'Calibrate':'Review'}</a></article>`).join('') || '<div class="admin-empty-state">No evaluations available for calibration.</div>'}
+        ${rows.map((x) => `<article class="calibration-person-card"><div class="calibration-avatar">${esc(x.name||'').split(' ').slice(0,2).map(v=>v[0]).join('')}</div><div class="calibration-person-main"><div class="calibration-person-title"><strong>${esc(x.name||x.employeeId)}</strong>${badge(statusLabel(x))}</div><span>${esc(x.position||'')} · ${esc(x.area||'')}</span><small>Manager: ${esc(x.leaderName||'—')}</small></div><div class="calibration-score"><span>Result</span>${(x.calibratedResult ?? x.leaderResult)!=null?cbar(x.calibratedResult ?? x.leaderResult,{variant:'compact'}):'<strong>—</strong>'}<small>${x.calibratedResult!=null?'Calibrated':'Manager'}</small></div><a class="btn btn-primary btn-sm" href="#/admin/calibracion/${encodeURIComponent(String(x.employeeId||''))}">${x.status==='pending_calibration'?'Calibrate':'Review'}</a></article>`).join('') || '<div class="admin-empty-state">No evaluations available for calibration.</div>'}
         </div>
         <p class="backend-read-note">The queue updates as evaluations move through the process.</p>
       </section>`;
@@ -3356,8 +3373,9 @@
 
         return `<section class="calibration-shell calibration-detail-shell calibration-rich-remote">
           <a href="#/admin/calibracion" class="calibration-back">← Back to calibration</a>
-          <div class="calibration-profile-hero"><div class="calibration-avatar large">${esc(item.name||'').split(' ').slice(0,2).map(v=>v[0]).join('')}</div><div class="calibration-profile-copy"><span class="admin-kicker">EXECUTIVE CALIBRATION FILE</span><h1>${esc(item.name||item.employeeId)}</h1><p>${esc(item.position||'')} · ${esc(item.area||'')}</p><div class="calibration-meta"><span>Manager: <b>${esc(item.leaderName||'—')}</b></span><span>Period: <b>${esc(item.periodId||periodoId)}</b></span><span>ID: <b>${esc(item.employeeId)}</b></span></div></div><div class="calibration-final-score"><span>Manager result</span><strong>${f1(item.leaderResult)}</strong>${badge(calibrationDone?'Calibrated':calibrationDraft?'Calibration draft':'Pending calibration', calibrationDone?'green':calibrationDraft?'blue':'yellow')}</div></div>
+          <div class="calibration-profile-hero"><div class="calibration-avatar large">${esc(item.name||'').split(' ').slice(0,2).map(v=>v[0]).join('')}</div><div class="calibration-profile-copy"><span class="admin-kicker">EXECUTIVE CALIBRATION FILE</span><h1>${esc(item.name||item.employeeId)}</h1><p>${esc(item.position||'')} · ${esc(item.area||'')}</p><div class="calibration-meta"><span>Manager: <b>${esc(item.leaderName||'—')}</b></span><span>Period: <b>${esc(item.periodId||periodoId)}</b></span><span>ID: <b>${esc(item.employeeId)}</b></span></div></div><div class="calibration-final-score"><span>Manager result</span>${item.leaderResult!=null?cbar(item.leaderResult,{variant:'compact'}):'<strong>—</strong>'}${badge(calibrationDone?'Calibrated':calibrationDraft?'Calibration draft':'Pending calibration', calibrationDone?'green':calibrationDraft?'blue':'yellow')}</div></div>
 
+          ${cbarPair(item.selfResult!=null?cbar(null,{pending:true,label:'Self-assessment'}):cbar(null,{label:'Self-assessment'}), cbar(item.leaderResult,{label:'Manager evaluation (official)'}))}
           <div class="calibration-score-grid"><div class="calibration-score-card"><span>Self-assessment</span><strong>${f1(item.selfResult)}</strong><small>Employee self-perception</small></div><div class="calibration-score-card"><span>Manager evaluation</span><strong>${f1(item.leaderResult)}</strong><small>Calibration baseline</small></div><div class="calibration-score-card ${gap!=null&&Math.abs(gap)>=1?'attention':''}"><span>Self vs manager gap</span><strong>${gap==null?'—':(gap>0?'+':'')+f1(gap)}</strong><small>Overall difference</small></div><div class="calibration-score-card success"><span>Calibrated result</span><strong>${item.calibratedResult==null?'—':f1(item.calibratedResult)}</strong><small>${calibrationDone?'Completed':calibrationDraft?'Draft':'Pending'}</small></div></div>
           ${benchmarkHtml}
 
@@ -3432,9 +3450,10 @@
       <div class="calibration-profile-hero">
         <div class="calibration-avatar large">${iniciales}</div>
         <div class="calibration-profile-copy"><span class="admin-kicker">CALIBRATION FILE</span><h1>${esc(col.nombre)}</h1><p>${esc(col.puesto||'')} · ${esc(col.area)} · ${esc(col.ciudad||'')}</p><div class="calibration-meta"><span>Manager: <b>${esc(liderDirecto ? liderDirecto.nombre : '—')}</b></span><span>Tenure: <b>${esc(col.antiguedad||'—')}</b></span></div></div>
-        <div class="calibration-final-score"><span>Current result</span><strong>${f1(resultadoActual)}</strong>${badge(C.clasificarNivel(resultadoActual).nivel,'blue')}</div>
+        <div class="calibration-final-score"><span>Current result</span>${cbar(resultadoActual,{variant:'compact'})}${badge(C.clasificarNivel(resultadoActual).nivel,'blue')}</div>
       </div>
 
+      ${cbarPair(cbarSelf(resAuto), cbar(resLider?.puntajes?.total,{label:'Manager evaluation (official)'}))}
       <div class="calibration-score-grid">
         <div class="calibration-score-card"><span>Self-assessment</span><strong>${f1(resAuto?.puntajes?.total)}</strong><small>Employee self-perception</small></div>
         <div class="calibration-score-card"><span>Manager evaluation</span><strong>${f1(resLider?.puntajes?.total)}</strong><small>Calibration baseline result</small></div>
