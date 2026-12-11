@@ -2314,6 +2314,33 @@
   }
 
 
+
+  // Read-only objective detail: use the same authorized detail data as the comparison.
+  function renderFeedbackObjectiveDetails(autoEval, leaderEval) {
+    const self = autoEval ? S.getObjetivos(autoEval.id).filter(o => String(o.descripcion || '').trim()) : [];
+    const manager = leaderEval ? S.getObjetivos(leaderEval.id).filter(o => String(o.descripcion || '').trim()) : [];
+    const show = (v, suffix = '') => v === null || v === undefined || v === '' ? '—' : esc(v) + suffix;
+    const rows = self.map(a => ({a, m: manager.find(m => m.index != null && a.index != null && String(m.index) === String(a.index))}));
+    const remaining = manager.filter(m => !rows.some(row => row.m === m));
+    remaining.forEach(m => rows.push({a:null,m}));
+    const noGoals = leaderEval?.objetivosNoAplicanConfirmados || leaderEval?.objetivosNoAplicanDecision === 'confirmado';
+    const body = noGoals ? '<p class="muted">No objectives applicable this period (confirmed by manager).</p>' :
+      !rows.length ? '<p class="muted">No objective details available in this record.</p>' :
+      rows.map(({a,m}) => {
+        const original = a || m;
+        return `<article class="objective-adjustment-card"><div><strong>${esc(original.descripcion)}</strong>${!a ? '<span class="muted">Manager-recorded objective; original employee entry unavailable.</span>' : ''}</div>
+          <div class="kpi-leader-grid">
+            <div class="objetivo-lectura"><strong>Agreed target:</strong> ${show(original.meta)}</div>
+            <div class="objetivo-lectura"><strong>Reported result:</strong> ${show(original.resultado)}</div>
+            <div class="objetivo-lectura"><strong>Reported achievement:</strong> ${show(a?.cumplimiento ?? m?.cumplimientoAutomatico,'%')}</div>
+            <div class="objetivo-lectura"><strong>Manager validated achievement:</strong> ${show(m?.cumplimiento,'%')}</div>
+            <div class="objetivo-lectura"><strong>Self-assessment rating:</strong> ${show(a?.calificacion,'/5')}</div>
+            <div class="objetivo-lectura"><strong>Manager rating:</strong> ${show(m?.calificacion,'/5')}</div>
+          </div>${m?.justificacionLider ? `<p><b>Manager justification:</b> ${esc(m.justificacionLider)}</p>` : ''}</article>`;
+      }).join('');
+    return `<section class="objective-adjustment-context"><div class="admin-panel-head"><div><span class="admin-section-kicker">OBJECTIVES</span><h3>Objectives &amp; Achievement Details</h3></div></div><details class="performance-summary-details" open><summary>View recorded objectives and targets</summary><p class="muted">Read-only reference. The manager evaluation remains the official result.</p>${body}</details></section>`;
+  }
+
   function buildPerformanceProfile(colaboradorId, periodoId) {
     const autoEval=S.getEvaluacion(colaboradorId,periodoId,'autoevaluacion');
     const leaderEval=S.getEvaluacion(colaboradorId,periodoId,'lider');
@@ -2455,6 +2482,7 @@
         <div><h3>9-Box Matrix</h3>${ninaBoxHtml}</div>
         <div class="feedback-group-card"><span class="admin-section-kicker">YOUR CLASSIFICATION</span>${renderCuadranteInfo(cuad)}</div>
       </div>
+      ${renderFeedbackObjectiveDetails(S.getEvaluacion(col.empleado, periodoId, 'autoevaluacion'), liderEval)}
       <section class="performance-profile-section">
         <div class="performance-profile-head"><div><span class="admin-section-kicker">PERFORMANCE PROFILE</span><h3>Multidimensional view</h3><p>Compare your self-perception, your manager's evaluation, and the distance to the expected ideal level.</p></div></div>
         ${renderSectionGapSummary(resAuto,resLider)}
@@ -2854,6 +2882,7 @@
       </section>
       ${ajustesObjetivos.length ? `<section class="objective-adjustment-context"><div class="admin-panel-head"><div><span class="admin-section-kicker">OBJECTIVE ADJUSTMENTS</span><h3>Ratings modified by the manager</h3></div></div>${ajustesObjetivos.map(a=>`<article class="objective-adjustment-card"><div><strong>${esc(a.objetivo)}</strong><span class="objective-score-change">Automatic ${esc(a.automatica)}/5 → Manager ${esc(a.lider)}/5</span></div><p><b>Justification:</b> ${esc(a.justificacion||'No justification recorded.')}</p></article>`).join('')}</section>` : ''}
       ${autoEval?.objetivosNoAplican ? `<section class="objective-adjustment-context objective-governance-context"><div class="admin-panel-head"><div><span class="admin-section-kicker">OBJECTIVES MATURITY</span><h3>Validation of missing objectives</h3></div></div><article class="objective-adjustment-card"><div><strong>Employee: N/A — no defined objectives</strong><span class="objective-score-change">Manager: ${liderEval?.objetivosNoAplicanDecision==='rechazado'?'reports that objectives did exist':'confirms there were no objectives'}</span></div><p><b>Employee reason:</b> ${esc(autoEval.objetivosNoAplicanMotivo||'No reason')} — ${esc(autoEval.objetivosNoAplicanDetalle||'No context')}</p><p><b>Manager context:</b> ${esc(liderEval?.objetivosNoAplicanComentarioLider||'Pending documentation')}</p></article></section>` : ''}
+      ${renderFeedbackObjectiveDetails(autoEval, liderEval)}
       <h3>Detailed differences by competency</h3>
       <table class="table">
         <thead><tr><th>Competency</th><th>Self-assessment</th><th>Manager evaluation</th><th>Difference</th><th>Gap</th><th>Manager comment</th><th>Employee comment</th></tr></thead>
